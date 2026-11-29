@@ -10,6 +10,7 @@ return {
 			-- install jsregexp (optional!).
 			build = "make install_jsregexp",
 		},
+		"saadparwaiz1/cmp_luasnip", -- source for LuaSnip snippets
 		"rafamadriz/friendly-snippets",
 		"onsails/lspkind.nvim", -- vs-code like pictograms
 	},

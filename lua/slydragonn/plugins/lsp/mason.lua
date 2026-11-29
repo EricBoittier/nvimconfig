@@ -14,6 +14,7 @@ return {
 				"eslint",
 				"html",
 				"jsonls",
+				"lua_ls",
 				"ts_ls",
 				"pyright",
 				"tailwindcss",
