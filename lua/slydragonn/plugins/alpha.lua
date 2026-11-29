@@ -103,7 +103,7 @@ local WIDTH = 58
 local ICON = {
 	new = "\u{f15b}", find = "\u{f002}", grep = "\u{f120}", recent = "\u{f1da}",
 	tree = "\u{f07c}", session = "\u{f0e2}", git = "\u{f126}", github = "\u{f09b}",
-	claude = "\u{f0eb}", config = "\u{f013}", plugins = "\u{f1b2}", quit = "\u{f011}",
+	claude = "\u{f0eb}", opencode = "\u{f121}", config = "\u{f013}", plugins = "\u{f1b2}", quit = "\u{f011}",
 	project = "\u{f0c3}", todo = "\u{f0ae}", edit = "\u{f044}", bolt = "\u{f0e7}",
 }
 
@@ -271,6 +271,7 @@ return {
 			button("SPC gg", ICON.git, "Neogit status"),
 			button("SPC op", ICON.github, "GitHub pull requests"),
 			button("SPC cc", ICON.claude, "Claude Code"),
+			button("SPC ac", ICON.opencode, "OpenCode"),
 		})
 		local system = group({
 			button("m", ICON.edit, "Edit reminders", "<cmd>edit " .. vim.fn.fnameescape(REMINDERS) .. "<CR>"),
@@ -288,7 +289,7 @@ return {
 		-- lines, below that only the head is drawn, and the blank rows between
 		-- sections go first in either case. Anything that still overflows scrolls.
 		local projects = project_buttons()
-		local rest = 25 + #projects -- everything except the header and the gaps
+		local rest = 26 + #projects -- everything except the header and the gaps
 		local gaps = 6
 		local function whole_cat()
 			return vim.o.lines >= rest + #LUNA
