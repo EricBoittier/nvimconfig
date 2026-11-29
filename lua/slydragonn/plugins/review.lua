@@ -63,6 +63,25 @@ map("]h", hunk("next"), "Next hunk")
 map("[h", hunk("prev"), "Prev hunk")
 map("<leader>hp", function() require("gitsigns").preview_hunk() end, "Preview hunk")
 map("<leader>hb", function() require("gitsigns").blame_line({ full = true }) end, "Blame line")
+map("<leader>hB", function() require("gitsigns").toggle_current_line_blame() end, "Toggle inline blame")
+map("<leader>hS", function() require("gitsigns").stage_buffer() end, "Stage buffer")
+map("<leader>hR", function() require("gitsigns").reset_buffer() end, "Reset buffer")
+map("<leader>hd", function() require("gitsigns").diffthis() end, "Diff file vs index")
+-- stage_hunk toggles: run it again on a staged hunk to unstage it.
+vim.keymap.set({ "n", "x" }, "<leader>hs", function()
+	local gs = require("gitsigns")
+	if vim.fn.mode():match("[vV]") then gs.stage_hunk({ vim.fn.line("."), vim.fn.line("v") }) else gs.stage_hunk() end
+end, { desc = "Stage/unstage hunk" })
+vim.keymap.set({ "n", "x" }, "<leader>hr", function()
+	local gs = require("gitsigns")
+	if vim.fn.mode():match("[vV]") then gs.reset_hunk({ vim.fn.line("."), vim.fn.line("v") }) else gs.reset_hunk() end
+end, { desc = "Reset hunk" })
+vim.keymap.set({ "o", "x" }, "ih", function() require("gitsigns").select_hunk() end, { desc = "Inside hunk" })
+-- Open the file/selection on GitHub (or copy the URL) via snacks.gitbrowse.
+vim.keymap.set({ "n", "x" }, "<leader>go", function() require("snacks").gitbrowse() end, { desc = "Git: open on GitHub" })
+vim.keymap.set({ "n", "x" }, "<leader>gy", function()
+	require("snacks").gitbrowse({ open = function(url) vim.fn.setreg("+", url); vim.notify("Copied " .. url) end, notify = false })
+end, { desc = "Git: copy GitHub URL" })
 
 return {
 	{
