@@ -154,7 +154,7 @@ inline completion, accept with →) and zsh-syntax-highlighting are loaded when 
 ### PR workflow (Neogit + Diffview + Octo + OpenCode)
 
 - **Pick / inspect PRs**: `<leader>op` (`Octo pr list`), `<leader>oc` (`Octo pr checkout`), `<leader>ov` (`Octo pr checks`), or `pr-ci --watch` in a kitty/tmux pane.
-- **Triage with OpenCode**: run `/pr-review` (or `/pr-ci`) in OpenCode; `/pr-review` writes a risk-ranked quickfix list to `.git/review-triage.qf`.
+- **Triage & review with OpenCode**: run `/pr-review` (writes a risk-ranked quickfix list to `.git/review-triage.qf`), `/review [ref|pr]` (read-only `reviewer` subagent), or `/pr-ci [num]` in OpenCode.
 - **Walk the diff in Neovim**: `<leader>gt` loads the triage quickfix, `<leader>gd` opens `DiffviewOpen` against the auto-detected PR base (`<leader>gb` overrides `review_base`, `<leader>gc` walks commit-by-commit, `<leader>gx` closes), and `]h` / `[h` jump hunks.
 - **Ask OpenCode from Neovim**: `<leader>aa` (`@this`), `<leader>ab` (`@buffer`), `<leader>aq` (`@quickfix`), or `go` / `goo` to send a range/line straight to the running OpenCode session.
 - **Rebase / fixup / push**: `<leader>gg` opens Neogit (integrated with Diffview via `d`, interactive rebase via `r`, fixup via `c F`, force-with-lease push via `p -F`).

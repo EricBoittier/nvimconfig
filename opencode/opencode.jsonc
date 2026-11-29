@@ -1,5 +1,15 @@
 {
   "$schema": "https://opencode.ai/config.json",
+  "autoupdate": "notify",
+  "share": "manual",
+  "permission": {
+    "bash": {
+      "*": "allow",
+      "git push*": "ask",
+      "git reset --hard*": "ask",
+      "rm -rf*": "ask"
+    }
+  },
   "provider": {
     "queuekie": {
       "npm": "@ai-sdk/openai-compatible",
