@@ -14,6 +14,18 @@ vim.opt.rtp:prepend(lazypath)
 require("lazy").setup({ { import = "slydragonn.plugins" }, { import = "slydragonn.plugins.lsp" }, {
   "martinsgmx/nvim-oc-companion",
   dependencies = { "nvim-lua/plenary.nvim" },
+  -- Default refresh key <leader>oR shadows Octo's "resume draft review".
+  opts = { keymaps = { refresh = "F" } },
+  -- Deferred: the plugin's own plugin/ loader calls setup({}) after lazy's
+  -- config, which would reset these opts.
+  config = function(_, opts)
+    vim.schedule(function()
+      require("oc-companion").setup(opts)
+      -- setup() deletes the keys its first run set, which takes lazy's stub
+      -- for Octo's <leader>oR with it; put it back (:Octo lazy-loads octo).
+      vim.keymap.set("n", "<leader>oR", "<cmd>Octo review resume<cr>", { desc = "GitHub: resume draft review" })
+    end)
+  end,
 }, }, {
 	checker = {
 		enabled = true,
