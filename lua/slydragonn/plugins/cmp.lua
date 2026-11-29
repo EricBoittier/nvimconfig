@@ -38,6 +38,7 @@ return {
 				}),
 			}),
 			sources = cmp.config.sources({
+				{ name = "lazydev", group_index = 0 }, -- require() module names; skips lua_ls duplicates
 				{ name = "nvim_lsp" },
 				{ name = "luasnip" },
 				{ name = "buffer" },
