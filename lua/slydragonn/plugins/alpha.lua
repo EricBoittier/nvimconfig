@@ -256,6 +256,7 @@ end
 return {
 	"goolord/alpha-nvim",
 	event = "VimEnter",
+	keys = { { "<leader>ah", "<cmd>Alpha<CR>", desc = "Start screen (alpha)" } },
 	config = function()
 		local alpha = require("alpha")
 		set_highlights()
