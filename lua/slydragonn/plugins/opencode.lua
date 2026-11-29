@@ -35,6 +35,9 @@ return {
 		{ "<leader>as", function() require("opencode").select() end, mode = { "n", "x" }, desc = "OpenCode: select prompt/action" },
 		-- Runs ~/.config/opencode/commands/review.md (reviewer agent) on uncommitted changes.
 		{ "<leader>aR", function() require("opencode").command("review") end, desc = "OpenCode: /review uncommitted changes" },
+		-- Short aliases. <leader>oc waits for timeoutlen since it's a prefix of <leader>ocr.
+		{ "<leader>oc", function() require("snacks.terminal").toggle(OPENCODE_CMD, OPENCODE_TERM) end, desc = "OpenCode: toggle" },
+		{ "<leader>ocr", function() require("opencode").command("review") end, desc = "OpenCode: /review uncommitted changes" },
 		{ "go", function() return require("opencode").operator("@this") end, mode = { "n", "x" }, expr = true, desc = "Send range to OpenCode" },
 		{ "goo", function() return require("opencode").operator("@this") .. "_" end, expr = true, desc = "Send line to OpenCode" },
 	},

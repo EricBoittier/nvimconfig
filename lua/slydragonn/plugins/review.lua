@@ -96,7 +96,7 @@ return {
 		opts = { picker = "fzf-lua", enable_builtin = true },
 		keys = {
 			{ "<leader>op", "<cmd>Octo pr list<cr>", desc = "GitHub: PR list" },
-			{ "<leader>oc", "<cmd>Octo pr checkout<cr>", desc = "GitHub: checkout PR" },
+			{ "<leader>ok", "<cmd>Octo pr checkout<cr>", desc = "GitHub: checkout PR" },
 			{ "<leader>ov", "<cmd>Octo pr checks<cr>", desc = "GitHub: PR CI checks" },
 			{ "<leader>or", "<cmd>Octo review start<cr>", desc = "GitHub: start review (drafts stay local until you submit)" },
 			{ "<leader>oR", "<cmd>Octo review resume<cr>", desc = "GitHub: resume draft review" },
