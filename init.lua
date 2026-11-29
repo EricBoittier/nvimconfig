@@ -17,11 +17,11 @@ require("oc-companion").setup({
   -- },
 })
 
--- Automatically break lines in LaTeX files at 80 characters
+-- Automatically break lines in LaTeX files at 65 characters
 vim.api.nvim_create_autocmd("FileType", {
 	pattern = "tex",
 	callback = function()
-		vim.opt_local.textwidth = 65 -- Set maximum line length to 80 characters
+		vim.opt_local.textwidth = 65 -- Set maximum line length to 65 characters
 		vim.opt_local.formatoptions:append("t") -- Enable automatic line breaking
 	end,
 })

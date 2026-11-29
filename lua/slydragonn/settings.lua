@@ -1,23 +1,17 @@
-local global = vim.g
+-- Options already default in Neovim (syntax, autoindent, encoding, ruler,
+-- hidden, wildmenu, showcmd) are not repeated here.
 local o = vim.opt
 
 o.number = true
 o.relativenumber = true
 o.clipboard = "unnamedplus"
-o.syntax = "on"
-o.autoindent = true
 o.cursorline = true
 o.expandtab = true
 o.shiftwidth = 2
 o.tabstop = 2
-o.encoding = "UTF-8"
-o.ruler = true
 o.mouse = "a"
 o.title = true
-o.hidden = true
 o.ttimeoutlen = 0
-o.wildmenu = true
-o.showcmd = true
 o.showmatch = true
 o.inccommand = "split"
 o.splitright = true
