@@ -33,6 +33,8 @@ return {
 		{ "<leader>ab", function() require("opencode").ask("@buffer: ") end, mode = { "n", "x" }, desc = "OpenCode: ask about @buffer" },
 		{ "<leader>aq", function() require("opencode").ask("@quickfix: ") end, mode = "n", desc = "OpenCode: ask about @quickfix" },
 		{ "<leader>as", function() require("opencode").select() end, mode = { "n", "x" }, desc = "OpenCode: select prompt/action" },
+		-- Runs ~/.config/opencode/commands/review.md (reviewer agent) on uncommitted changes.
+		{ "<leader>aR", function() require("opencode").command("review") end, desc = "OpenCode: /review uncommitted changes" },
 		{ "go", function() return require("opencode").operator("@this") end, mode = { "n", "x" }, expr = true, desc = "Send range to OpenCode" },
 		{ "goo", function() return require("opencode").operator("@this") .. "_" end, expr = true, desc = "Send line to OpenCode" },
 	},
