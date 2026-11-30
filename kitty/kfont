@@ -18,14 +18,19 @@ print("\n".join(sorted({f["family"] for fs in all_fonts_map(True)["family_map"].
 }
 nerd() { families | grep -i "nerd font mono" || families | grep -i "nerd font"; }
 # Same approach as kmode: remote control first, because a long-running kitty can
-# ignore SIGUSR1. load-config needs kitty's own tty (or KITTY_LISTEN_ON), so inside
-# nvim or tmux go straight to the signal. The signal reloads every other kitty, or
-# all of them if load-config did not work.
+# ignore SIGUSR1. load-config needs kitty's own tty (or KITTY_LISTEN_ON). Inside tmux,
+# send the same request through tmux's passthrough (`allow-passthrough on`); inside
+# nvim go straight to the signal. The signal reloads every other kitty, or all of
+# them if load-config is not known to have worked.
 reload() {
   local kitten reloaded="" pids
   kitten=$(command -v kitten || echo /Applications/kitty.app/Contents/MacOS/kitten)
   if [[ -n ${KITTY_LISTEN_ON:-} || ( -n ${KITTY_PID:-} && -z ${NVIM:-} && -z ${TMUX:-} ) ]]; then
     "$kitten" @ load-config >/dev/null 2>&1 && reloaded="${KITTY_PID:-}" || true
+  elif [[ -n ${TMUX:-} && -z ${NVIM:-} ]]; then
+    # kitty's reply cannot get back through tmux, so ask for none (success unknown).
+    { printf '\033Ptmux;\033\033P@kitty-cmd%s\033\033\\\033\\' \
+      '{"cmd":"load-config","version":[0,38,1],"no_response":true,"payload":{"paths":[]}}' >/dev/tty; } 2>/dev/null || true
   fi
   pids=$(ps -A -o pid= -o comm= | awk -v skip="$reloaded" '{n=$2; sub(".*/", "", n)} n=="kitty" && $1!=skip {print $1}')
   [[ -n $pids ]] && kill -USR1 $pids 2>/dev/null || true

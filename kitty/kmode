@@ -32,13 +32,18 @@ fi
 echo "$m" > "$CFG/.kmode"
 # Reload this kitty over remote control first: a long-running kitty can ignore
 # SIGUSR1, and load-config reports whether it worked. It needs kitty's own tty (or
-# KITTY_LISTEN_ON), so inside nvim or tmux go straight to the signal.
+# KITTY_LISTEN_ON). Inside tmux, send the same request through tmux's passthrough
+# (`allow-passthrough on`); inside nvim go straight to the signal.
 KITTEN=$(command -v kitten || echo /Applications/kitty.app/Contents/MacOS/kitten)
 reloaded=""
 if [[ -n ${KITTY_LISTEN_ON:-} || ( -n ${KITTY_PID:-} && -z ${NVIM:-} && -z ${TMUX:-} ) ]]; then
   "$KITTEN" @ load-config >/dev/null 2>&1 && reloaded="${KITTY_PID:-}" || true
+elif [[ -n ${TMUX:-} && -z ${NVIM:-} ]]; then
+  # kitty's reply cannot get back through tmux, so ask for none (success unknown).
+  { printf '\033Ptmux;\033\033P@kitty-cmd%s\033\033\\\033\\' \
+    '{"cmd":"load-config","version":[0,38,1],"no_response":true,"payload":{"paths":[]}}' >/dev/tty; } 2>/dev/null || true
 fi
-# SIGUSR1 reloads every other kitty, or all of them if load-config did not work.
+# SIGUSR1 reloads every other kitty, or all of them if load-config is not known to have worked.
 # Find PIDs with ps, not pkill: on macOS `pkill -x kitty` does not match the app's
 # process.
 pids=$(ps -A -o pid= -o comm= | awk -v skip="$reloaded" '{n=$2; sub(".*/", "", n)} n=="kitty" && $1!=skip {print $1}')
