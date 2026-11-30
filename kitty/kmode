@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # kmode — switch kitty colour mode and live-reload all kitty instances.
-# Usage: kmode [dark|light|warm|redshift|contrast|auto]   (no arg = list)
+# Usage: kmode [dark|light|warm|redshift|contrast|abyss|auto]   (no arg = list)
 # Add your own: drop any kitty theme file into ~/.config/kitty/modes/<name>.conf
 # nvim reads the same file (lua/slydragonn/kmode.lua), so both stay in sync.
 set -euo pipefail

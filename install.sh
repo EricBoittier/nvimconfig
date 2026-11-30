@@ -107,6 +107,7 @@ link "$REPO/opencode/commands"       "$CFG/opencode/commands"
 link "$REPO/tmux/claude-tmux"       "$BIN/claude-tmux"
 link "$REPO/tmux/tm"                "$BIN/tm"
 link "$REPO/kitty/kmode"            "$BIN/kmode"
+link "$REPO/kitty/kfont"            "$BIN/kfont"
 
 # kitty/theme.conf is machine-local (gitignored). Seed it from an older config if one
 # was just moved aside, else from the repo's default mode.

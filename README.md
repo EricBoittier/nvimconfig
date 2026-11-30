@@ -321,6 +321,7 @@ with auto-wrapping in `tex` buffers.
 | `backgrounds/aurora.png` | Wallpaper behind the translucent background |
 | `modes/*.conf` | The colour modes `kmode` can switch between (one kitty theme file each) |
 | `kmode` | Colour-mode switcher, see below |
+| `kfont` | Font switcher: `kfont` lists the installed Nerd Fonts, `kfont <name> [size]` switches every kitty window, `kfont reset` returns to the `kitty.conf` font. The choice is machine-local (`current-font.conf`). |
 | `theme.conf` | Machine-local base theme, not tracked (seeded from `modes/default.conf`) |
 | `open-actions.conf` | What clicked links open (web/HTML/PDF/images → Chrome, dirs → Finder) |
 | `startup.conf` / `startup.sh` | Startup session |
@@ -344,7 +345,8 @@ up the next time they get focus.
 
 Modes shipped: `default` (the base theme), `dark` (Catppuccin Mocha), `light`
 (Catppuccin Latte), `warm` (Gruvbox Dark), `contrast` (Modus Vivendi, WCAG AAA),
-`redshift` (red-only, for night).
+`redshift` (red-only, for night), `abyss` (black and electric blue; the only
+mode that also sets its own background image, opacity and blur; nearly opaque).
 
 ### Add or change a mode
 

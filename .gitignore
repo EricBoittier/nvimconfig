@@ -26,5 +26,6 @@ kitty/theme.conf
 # kitty runtime state written by kitty/kmode
 kitty/.kmode
 kitty/current-theme.conf
+kitty/current-font.conf
 kitty/*-theme.auto.conf
 kitty/*.bak

@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# kfont — switch kitty's font and live-reload all kitty instances.
+# Usage: kfont                  show the current font and list installed Nerd Fonts
+#        kfont <name> [size]    switch; <name> is any part of a family name, e.g. `kfont jetbrains 16`
+#        kfont all              list every monospace family, not only Nerd Fonts
+#        kfont reset            back to the font set in kitty.conf
+# The choice is machine-local: it is written to current-font.conf (gitignored),
+# which kitty.conf includes after its own font_family.
+set -euo pipefail
+CFG="${KITTY_CONFIG_DIRECTORY:-${XDG_CONFIG_HOME:-$HOME/.config}/kitty}"; OUT="$CFG/current-font.conf"
+
+families() {
+  kitty +runpy '
+from kitty.fonts.common import all_fonts_map
+print("\n".join(sorted({f["family"] for fs in all_fonts_map(True)["family_map"].values() for f in fs})))'
+}
+nerd() { families | grep -i "nerd font mono" || families | grep -i "nerd font"; }
+reload() {
+  local pids
+  pids=$(ps -A -o pid= -o comm= | awk '{n=$2; sub(".*/", "", n)} n=="kitty" {print $1}')
+  [[ -n $pids ]] && kill -USR1 $pids 2>/dev/null || true
+}
+
+case "${1:-}" in
+  "")    echo "current: $(sed -n 's/^font_family *//p' "$OUT" 2>/dev/null | grep . || echo "kitty.conf default")"
+         nerd | sed 's/ Nerd Font Mono$//; s/ Nerd Font$//' | column -c "${COLUMNS:-100}"; exit 0 ;;
+  all)   families; exit 0 ;;
+  reset) rm -f "$OUT"; reload; echo "kitty font → kitty.conf default"; exit 0 ;;
+esac
+
+# An exact (case-sensitive) family name wins; otherwise the shortest match, Nerd Fonts first.
+shortest() { grep -i -F -- "$1" | awk '{print length($0) "\t" $0}' | sort -n | head -1 | cut -f2-; }
+match=$(families | grep -x -F -- "$1" | head -1 || true)
+[[ -z $match ]] && match=$(nerd | shortest "$1" || true)
+[[ -z $match ]] && match=$(families | shortest "$1" || true)
+if [[ -z $match ]]; then echo "no installed font matches: $1" >&2; exit 1; fi
+
+{ echo "font_family $match"; [[ -n ${2:-} ]] && echo "font_size $2"; } > "$OUT"
+reload
+echo "kitty font → $match${2:+ at $2}"
