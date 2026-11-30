@@ -123,7 +123,8 @@ mkcd() { mkdir -p -- "$1" && cd -- "$1"; }
 # Model overridable via OCR_MODEL; falls back to raw output without glow.
 if command -v opencode >/dev/null 2>&1; then
   ocr() {
-    local model=${OCR_MODEL:-google/gemini-4-argon}
+    # Default: one of OpenCode's free models, no provider key needed (list: opencode models).
+    local model=${OCR_MODEL:-opencode/deepseek-v4.1-flash-free}
     if command -v glow >/dev/null 2>&1; then
       opencode run -m "$model" "$*" 2>/dev/null | glow -
     else

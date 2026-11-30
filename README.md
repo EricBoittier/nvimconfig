@@ -148,7 +148,7 @@ The config is plugin-free: no TPM to install. Details worth knowing:
 ### Shell extras (`shell/ricing.sh`)
 
 `tm`, `ta`, `ll`/`la`/`tree` (eza), `cat` (bat), `z <dir>` (zoxide), `Ctrl-R` / `Ctrl-T` / `Alt-C`
-(fzf history, files, cd), `mkcd`, `ocr "<prompt>"` (opencode answer rendered by glow; model via `OCR_MODEL`), `pr-ci [num]`, `pr-co <num>`, `ports`, `weather`, `reload`. zsh-autosuggestions (grey
+(fzf history, files, cd), `mkcd`, `ocr "<prompt>"` (opencode answer rendered by glow; model via `OCR_MODEL`, default `opencode/deepseek-v4.1-flash-free`, a free model that needs no key), `pr-ci [num]`, `pr-co <num>`, `ports`, `weather`, `reload`. zsh-autosuggestions (grey
 inline completion, accept with →) and zsh-syntax-highlighting are loaded when installed.
 
 ### PR workflow (Neogit + Diffview + Octo + OpenCode)
