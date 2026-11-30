@@ -30,8 +30,17 @@ else
 fi
 
 echo "$m" > "$CFG/.kmode"
-# SIGUSR1 makes kitty reload its config. Find PIDs with ps, not pkill: on macOS
-# `pkill -x kitty` does not match the app's process, so kitty was never reloaded.
-pids=$(ps -A -o pid= -o comm= | awk '{n=$2; sub(".*/", "", n)} n=="kitty" {print $1}')
+# Reload this kitty over remote control first: a long-running kitty can ignore
+# SIGUSR1, and load-config reports whether it worked. It needs kitty's own tty (or
+# KITTY_LISTEN_ON), so inside nvim or tmux go straight to the signal.
+KITTEN=$(command -v kitten || echo /Applications/kitty.app/Contents/MacOS/kitten)
+reloaded=""
+if [[ -n ${KITTY_LISTEN_ON:-} || ( -n ${KITTY_PID:-} && -z ${NVIM:-} && -z ${TMUX:-} ) ]]; then
+  "$KITTEN" @ load-config >/dev/null 2>&1 && reloaded="${KITTY_PID:-}" || true
+fi
+# SIGUSR1 reloads every other kitty, or all of them if load-config did not work.
+# Find PIDs with ps, not pkill: on macOS `pkill -x kitty` does not match the app's
+# process.
+pids=$(ps -A -o pid= -o comm= | awk -v skip="$reloaded" '{n=$2; sub(".*/", "", n)} n=="kitty" && $1!=skip {print $1}')
 [[ -n $pids ]] && kill -USR1 $pids 2>/dev/null || true
 echo "kitty mode → $m  (nvim follows on focus, or run :Kmode)"

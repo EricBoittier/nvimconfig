@@ -382,8 +382,9 @@ re-apply on the `User KmodeChanged` autocmd.
 ### How it fits together
 
 - `kmode <name>` copies `modes/<name>.conf` to `current-theme.conf` (included
-  last in `kitty.conf`, so it wins), records the name in `.kmode`, and sends
-  kitty `SIGUSR1` to reload. All three files are gitignored runtime state.
+  last in `kitty.conf`, so it wins), records the name in `.kmode`, and
+  reloads kitty with `kitten @ load-config`, or `SIGUSR1` if that does not work
+  (always the case inside nvim or tmux). All three files are gitignored runtime state.
 - nvim reads `.kmode`, parses the same mode file, turns it into a colorscheme
   with kitty-themes.nvim, then applies the palette fixes above and fires
   `User KmodeChanged`.
