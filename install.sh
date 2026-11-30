@@ -252,7 +252,13 @@ tools_mac() {
   fi
   say "Homebrew packages"
   run brew install neovim tree-sitter-cli starship fastfetch fzf zoxide eza fd bat ripgrep node tmux uv
-  if (( KITTY )); then run brew install --cask kitty font-fira-code-nerd-font; fi
+  # A cask fails when the app is already there from outside Homebrew; that is not fatal.
+  if (( KITTY )); then
+    local cask
+    for cask in kitty font-fira-code-nerd-font; do
+      run brew install --cask "$cask" || warn "brew cask $cask failed (already installed outside Homebrew?)"
+    done
+  fi
 }
 
 # OpenCode V2 CLI. The config in opencode/ is in the native V2 shape, which V1 (the npm
