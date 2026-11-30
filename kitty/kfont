@@ -17,9 +17,17 @@ from kitty.fonts.common import all_fonts_map
 print("\n".join(sorted({f["family"] for fs in all_fonts_map(True)["family_map"].values() for f in fs})))'
 }
 nerd() { families | grep -i "nerd font mono" || families | grep -i "nerd font"; }
+# Same approach as kmode: remote control first, because a long-running kitty can
+# ignore SIGUSR1. load-config needs kitty's own tty (or KITTY_LISTEN_ON), so inside
+# nvim or tmux go straight to the signal. The signal reloads every other kitty, or
+# all of them if load-config did not work.
 reload() {
-  local pids
-  pids=$(ps -A -o pid= -o comm= | awk '{n=$2; sub(".*/", "", n)} n=="kitty" {print $1}')
+  local kitten reloaded="" pids
+  kitten=$(command -v kitten || echo /Applications/kitty.app/Contents/MacOS/kitten)
+  if [[ -n ${KITTY_LISTEN_ON:-} || ( -n ${KITTY_PID:-} && -z ${NVIM:-} && -z ${TMUX:-} ) ]]; then
+    "$kitten" @ load-config >/dev/null 2>&1 && reloaded="${KITTY_PID:-}" || true
+  fi
+  pids=$(ps -A -o pid= -o comm= | awk -v skip="$reloaded" '{n=$2; sub(".*/", "", n)} n=="kitty" && $1!=skip {print $1}')
   [[ -n $pids ]] && kill -USR1 $pids 2>/dev/null || true
 }
 
