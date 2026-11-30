@@ -20,7 +20,8 @@
 #      into ~/.local/bin;
 #   3. adds one marked block to ~/.bashrc and/or ~/.zshrc that sources shell/ricing.sh;
 #   4. installs tools. Linux: release binaries into ~/.local (no root), plus distro
-#      packages with --sudo. macOS: Homebrew. Both: the OpenCode V2 CLI through npm.
+#      packages with --sudo. macOS: Homebrew. Both: the OpenCode V2 CLI (npm)
+#      and Graphify (uv or pipx).
 #   5. syncs nvim plugins to lazy-lock.json.
 set -euo pipefail
 
@@ -31,7 +32,7 @@ for a in "$@"; do
     --no-tools) TOOLS=0 ;;
     --no-kitty) KITTY=0 ;;
     --dry-run) DRY=1 ;;
-    -h|--help) sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown option: $a (see --help)" >&2; exit 2 ;;
   esac
 done
@@ -250,7 +251,7 @@ tools_mac() {
     warn "Homebrew not found: install it from https://brew.sh and re-run"; return
   fi
   say "Homebrew packages"
-  run brew install neovim tree-sitter-cli starship fastfetch fzf zoxide eza fd bat ripgrep node tmux
+  run brew install neovim tree-sitter-cli starship fastfetch fzf zoxide eza fd bat ripgrep node tmux uv
   if (( KITTY )); then run brew install --cask kitty font-fira-code-nerd-font; fi
 }
 
@@ -272,6 +273,24 @@ tools_opencode() {
   run npm install -g --prefix "$HOME/.local" @opencode/cli || warn "OpenCode: install failed"
 }
 
+# Graphify (https://github.com/Graphify-Labs/graphify): codebase knowledge graph. The PyPI
+# package is "graphifyy". Its installer writes the /graphify skill and a reminder plugin
+# into the OpenCode config dir; both are generated per version, so they are not tracked here.
+tools_graphify() {
+  local g
+  if ! have graphify; then
+    say "Graphify -> ~/.local"
+    if have uv; then run env PATH="$BIN:$PATH" uv tool install graphifyy || { warn "Graphify: install failed"; return; }
+    elif have pipx; then run pipx install graphifyy || { warn "Graphify: install failed"; return; }
+    else warn "uv/pipx missing: Graphify not installed (uv tool install graphifyy && graphify install --platform opencode)"; return
+    fi
+  fi
+  (( DRY )) && { note "[dry-run] graphify install --platform opencode"; return; }
+  g=$(PATH=$BIN:$PATH command -v graphify) || { warn "Graphify: binary not on PATH after install"; return; }
+  XDG_CONFIG_HOME=$CFG "$g" install --platform opencode >/dev/null 2>&1 \
+    && note "graphify skill + plugin -> $CFG/opencode" || warn "Graphify: OpenCode setup failed (graphify install --platform opencode)"
+}
+
 if (( TOOLS )); then
   case $OS in
     Linux)  tools_linux ;;
@@ -279,6 +298,7 @@ if (( TOOLS )); then
     *) warn "unsupported OS $OS: install the tools by hand" ;;
   esac
   tools_opencode
+  tools_graphify
 fi
 
 # ---- 5. nvim plugins ---------------------------------------------------------
