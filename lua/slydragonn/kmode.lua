@@ -213,6 +213,26 @@ function M.apply(force)
 	vim.api.nvim_exec_autocmds("User", { pattern = "KmodeChanged", modeline = false })
 end
 
+-- Ask kitty to reload its config. The kmode script cannot do it from here: `kitten @`
+-- needs kitty's own tty, and a long-running kitty can ignore SIGUSR1. nvim does own
+-- that tty, so send the remote-control escape code for `kitten @ load-config`.
+-- no_response stops kitty's reply from arriving as typed keys.
+local function reload_kitty()
+	if not vim.env.KITTY_PID then
+		return
+	end
+	local seq = '\27P@kitty-cmd{"cmd":"load-config","version":[0,38,1],"no_response":true,"payload":{"paths":[]}}\27\\'
+	if vim.env.TMUX then -- needs `allow-passthrough on` (set in tmux/tmux.conf)
+		seq = "\27Ptmux;" .. seq:gsub("\27", "\27\27") .. "\27\\"
+	end
+	if vim.api.nvim_ui_send then
+		vim.api.nvim_ui_send(seq)
+	else -- nvim < 0.12
+		io.stdout:write(seq)
+		io.stdout:flush()
+	end
+end
+
 function M.setup()
 	M.apply(true)
 
@@ -231,6 +251,7 @@ function M.setup()
 				vim.notify(out, vim.log.levels.ERROR)
 				return
 			end
+			reload_kitty()
 		end
 		M.apply(true)
 		vim.notify("kmode → " .. M.current())
