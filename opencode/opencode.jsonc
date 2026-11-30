@@ -14,6 +14,17 @@
     // V2 allows access outside the project by default; keep the V1 prompt.
     { "action": "external_directory", "resource": "*", "effect": "ask" }
   ],
+  "mcp": {
+    "servers": {
+      // Up-to-date library docs (https://github.com/upstash/context7). Works without a
+      // key at a lower rate limit; a key would go in the untracked opencode.json.
+      "context7": {
+        "type": "remote",
+        "url": "https://mcp.context7.com/mcp",
+        "oauth": false
+      }
+    }
+  },
   "providers": {
     "queuekie": {
       "name": "Queuekie Monster",
