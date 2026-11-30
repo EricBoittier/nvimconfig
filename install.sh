@@ -15,11 +15,12 @@
 # What it does (safe to re-run; anything it replaces is moved to <name>.bak-<date>):
 #   1. picks the config root: $XDG_CONFIG_HOME, else ~/.config, else ~/.config-writable
 #      when ~/.config cannot be written (managed machines);
-#   2. links nvim, kitty, tmux.conf, fastfetch, starship.toml into it and claude-tmux,
-#      tm, kmode into ~/.local/bin;
+#   2. links nvim, kitty, tmux.conf, fastfetch, starship.toml and the OpenCode config
+#      (opencode.jsonc, cli.json, agents/, commands/) into it and claude-tmux, tm, kmode
+#      into ~/.local/bin;
 #   3. adds one marked block to ~/.bashrc and/or ~/.zshrc that sources shell/ricing.sh;
 #   4. installs tools. Linux: release binaries into ~/.local (no root), plus distro
-#      packages with --sudo. macOS: Homebrew.
+#      packages with --sudo. macOS: Homebrew. Both: the OpenCode V2 CLI through npm.
 #   5. syncs nvim plugins to lazy-lock.json.
 set -euo pipefail
 
@@ -30,7 +31,7 @@ for a in "$@"; do
     --no-tools) TOOLS=0 ;;
     --no-kitty) KITTY=0 ;;
     --dry-run) DRY=1 ;;
-    -h|--help) sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown option: $a (see --help)" >&2; exit 2 ;;
   esac
 done
@@ -100,8 +101,8 @@ link "$REPO/tmux/tmux.conf"         "$CFG/tmux/tmux.conf"
 run mkdir -p "$CFG/opencode"
 link "$REPO/opencode/opencode.jsonc" "$CFG/opencode/opencode.jsonc"
 link "$REPO/opencode/cli.json"       "$CFG/opencode/cli.json"
-link "$REPO/opencode/agent"          "$CFG/opencode/agent"
-link "$REPO/opencode/command"        "$CFG/opencode/command"
+link "$REPO/opencode/agents"         "$CFG/opencode/agents"
+link "$REPO/opencode/commands"       "$CFG/opencode/commands"
 link "$REPO/tmux/claude-tmux"       "$BIN/claude-tmux"
 link "$REPO/tmux/tm"                "$BIN/tm"
 link "$REPO/kitty/kmode"            "$BIN/kmode"
@@ -253,12 +254,31 @@ tools_mac() {
   if (( KITTY )); then run brew install --cask kitty font-fira-code-nerd-font; fi
 }
 
+# OpenCode V2 CLI. The config in opencode/ is in the native V2 shape, which V1 (the npm
+# package opencode-ai) cannot read, so a V1 install is reported instead of left to break.
+tools_opencode() {
+  local oc v
+  oc=$(PATH=$BIN:$PATH command -v opencode || true)
+  if [[ -n $oc ]]; then
+    v=$("$oc" --version 2>/dev/null | sed -n '1s/^[^0-9]*\([0-9]*\)\..*/\1/p') || true
+    if [[ -n $v ]] && (( v >= 2 )); then return; fi
+    warn "opencode ${v:-?}.x found at $oc, but opencode/ needs V2: stop any running opencode, remove it (npm uninstall -g opencode-ai), then: npm install -g --prefix ~/.local @opencode/cli (https://opencode.ai/docs/migrate-v1/)"
+    return
+  fi
+  if ! command -v npm >/dev/null; then
+    warn "npm missing: OpenCode not installed (npm install -g --prefix ~/.local @opencode/cli)"; return
+  fi
+  say "OpenCode V2 CLI -> ~/.local"
+  run npm install -g --prefix "$HOME/.local" @opencode/cli || warn "OpenCode: install failed"
+}
+
 if (( TOOLS )); then
   case $OS in
     Linux)  tools_linux ;;
     Darwin) tools_mac ;;
     *) warn "unsupported OS $OS: install the tools by hand" ;;
   esac
+  tools_opencode
 fi
 
 # ---- 5. nvim plugins ---------------------------------------------------------

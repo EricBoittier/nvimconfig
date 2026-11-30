@@ -1,7 +1,7 @@
 ---
 description: Review uncommitted changes, a commit, or a PR using the read-only reviewer agent.
 agent: reviewer
-subtask: true
+subagent: true
 ---
 
 Review `$ARGUMENTS` (if empty, review uncommitted changes via `git status`, `git diff`, and `git diff --cached`):
