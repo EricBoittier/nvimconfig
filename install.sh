@@ -260,7 +260,7 @@ tools_opencode() {
   local oc v
   oc=$(PATH=$BIN:$PATH command -v opencode || true)
   if [[ -n $oc ]]; then
-    v=$("$oc" --version 2>/dev/null | sed -n '1s/^[^0-9]*\([0-9]*\)\..*/\1/p')
+    v=$("$oc" --version 2>/dev/null | sed -n '1s/^[^0-9]*\([0-9]*\)\..*/\1/p') || true
     if [[ -n $v ]] && (( v >= 2 )); then return; fi
     warn "opencode ${v:-?}.x found at $oc, but opencode/ needs V2: stop any running opencode, remove it (npm uninstall -g opencode-ai), then: npm install -g --prefix ~/.local @opencode/cli (https://opencode.ai/docs/migrate-v1/)"
     return
