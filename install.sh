@@ -286,9 +286,9 @@ tools_graphify() {
   local g
   if ! have graphify; then
     say "Graphify -> ~/.local"
-    if have uv; then run env PATH="$BIN:$PATH" uv tool install graphifyy || { warn "Graphify: install failed"; return; }
-    elif have pipx; then run pipx install graphifyy || { warn "Graphify: install failed"; return; }
-    else warn "uv/pipx missing: Graphify not installed (uv tool install graphifyy && graphify install --platform opencode)"; return
+    if have uv; then run env PATH="$BIN:$PATH" uv tool install "graphifyy[mcp]" || { warn "Graphify: install failed"; return; }
+    elif have pipx; then run pipx install "graphifyy[mcp]" || { warn "Graphify: install failed"; return; }
+    else warn "uv/pipx missing: Graphify not installed (uv tool install 'graphifyy[mcp]' && graphify install --platform opencode)"; return
     fi
   fi
   (( DRY )) && { note "[dry-run] graphify install --platform opencode"; return; }
