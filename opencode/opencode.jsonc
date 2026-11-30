@@ -1,20 +1,24 @@
+// OpenCode V2 global config (native V2 shape, see https://opencode.ai/docs/migrate-v1/).
+// Machine-local or secret settings (MCP servers with passwords, ...) belong in the
+// untracked sibling ~/.config/opencode/opencode.json; OpenCode merges both files.
 {
   "$schema": "https://opencode.ai/config.json",
-  "autoupdate": "notify",
+  "update": "notify",
   "share": "manual",
-  "permission": {
-    "bash": {
-      "*": "allow",
-      "git push*": "ask",
-      "git reset --hard*": "ask",
-      "rm -rf*": "ask"
-    }
-  },
-  "provider": {
+  // Ordered rules, the last match wins: broad rule first, exceptions after it.
+  "permissions": [
+    { "action": "shell", "resource": "*", "effect": "allow" },
+    { "action": "shell", "resource": "git push*", "effect": "ask" },
+    { "action": "shell", "resource": "git reset --hard*", "effect": "ask" },
+    { "action": "shell", "resource": "rm -rf*", "effect": "ask" },
+    // V2 allows access outside the project by default; keep the V1 prompt.
+    { "action": "external_directory", "resource": "*", "effect": "ask" }
+  ],
+  "providers": {
     "queuekie": {
-      "npm": "@ai-sdk/openai-compatible",
       "name": "Queuekie Monster",
-      "options": {
+      "package": "aisdk:@ai-sdk/openai-compatible",
+      "settings": {
         "baseURL": "https://inference-api.hpc.epfl.ch/v1",
         "apiKey": "{env:QUEUEKIE_API_KEY}"
       },
