@@ -272,7 +272,7 @@ return {
 			button("SPC gg", ICON.git, "Neogit status"),
 			button("SPC op", ICON.github, "GitHub pull requests"),
 			button("SPC cc", ICON.claude, "Claude Code"),
-			button("SPC ac", ICON.opencode, "OpenCode"),
+			button("SPC oc", ICON.opencode, "OpenCode"),
 		})
 		local system = group({
 			button("m", ICON.edit, "Edit reminders", "<cmd>edit " .. vim.fn.fnameescape(REMINDERS) .. "<CR>"),
