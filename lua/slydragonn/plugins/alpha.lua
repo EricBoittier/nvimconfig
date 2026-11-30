@@ -337,7 +337,14 @@ return {
 			stats,
 		})
 
-		alpha.setup({ layout = layout, opts = { margin = 2 } })
+		-- alpha's own WinResized handler redraws into a cached window id that goes
+		-- stale once the dashboard is replaced and its window closed; do it here.
+		alpha.setup({ layout = layout, opts = { margin = 2, redraw_on_resize = false } })
+		vim.api.nvim_create_autocmd("WinResized", {
+			callback = function()
+				if vim.bo.filetype == "alpha" then pcall(vim.cmd.AlphaRedraw) end
+			end,
+		})
 
 		-- Startup time is only known once lazy.nvim has finished.
 		vim.api.nvim_create_autocmd("User", {
