@@ -9,8 +9,10 @@
 set -euo pipefail
 CFG="${KITTY_CONFIG_DIRECTORY:-${XDG_CONFIG_HOME:-$HOME/.config}/kitty}"; OUT="$CFG/current-font.conf"
 
+# Inside a kitty window `kitty` is on PATH; over ssh on macOS it is not.
+KITTY=$(command -v kitty || echo /Applications/kitty.app/Contents/MacOS/kitty)
 families() {
-  kitty +runpy '
+  "$KITTY" +runpy '
 from kitty.fonts.common import all_fonts_map
 print("\n".join(sorted({f["family"] for fs in all_fonts_map(True)["family_map"].values() for f in fs})))'
 }
