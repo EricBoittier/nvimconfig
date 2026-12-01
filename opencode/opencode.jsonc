@@ -25,7 +25,28 @@
       }
     }
   },
+  // Cost: every step re-sends the whole conversation, and a cache miss (a pause of a
+  // few minutes) bills all of it at the full input price. Keep tool output short; the
+  // rest of a long output is saved to disk for the agent to read in pieces.
+  "tool_output": { "max_lines": 400, "max_bytes": 20000 },
   "providers": {
+    // Treat these 1M-token models as 200k: automatic compaction then starts near 170k
+    // (it keeps 15% of the window free) instead of near 850k. Gemini 3.1 Pro also
+    // doubles its price above 200k, and Claude Haiku 5.5 quintuples it above 100k.
+    "google": {
+      "models": {
+        "gemini-4-neon": { "limit": { "context": 200000, "output": 65536 } },
+        "gemini-3.1-pro-preview": { "limit": { "context": 200000, "output": 65536 } },
+        "gemini-3.8-flash": { "limit": { "context": 200000, "output": 65536 } }
+      }
+    },
+    "anthropic": {
+      "models": {
+        "claude-opus-5-5": { "limit": { "context": 200000, "output": 128000 } },
+        "claude-sonnet-5-5": { "limit": { "context": 200000, "output": 128000 } },
+        "claude-haiku-5-5": { "limit": { "context": 100000, "output": 128000 } }
+      }
+    },
     "queuekie": {
       "name": "Queuekie Monster",
       "package": "aisdk:@ai-sdk/openai-compatible",

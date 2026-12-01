@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""Where OpenCode's money went: cost by day, model and session, read from its local
+database in read-only mode. Makes no model calls."""
+
+import argparse
+import json
+import sqlite3
+import time
+from collections import defaultdict
+from pathlib import Path
+
+DB = Path.home() / ".local/share/opencode/opencode.db"
+# a step that reads nothing from the cache yet sends more than this is a cache miss
+MISS_TOKENS = 20_000
+
+
+def steps(db, since):
+    """Yield (session, time, model, uncached, cached, cost) for every model step, from
+    the V1 (`message`) and V2 (`session_message`) tables."""
+    # sessions migrated to V2 keep their V1 copy, so V1 only counts sessions V2 lacks
+    v1 = "select session_id, time_created, data from message where time_created >= ? and json_extract(data, '$.role') = 'assistant' and session_id not in (select session_id from session_message)"
+    v2 = "select session_id, time_created, data from session_message where time_created >= ? and type = 'assistant'"
+    for query, model in [(v1, lambda d: d.get("modelID")), (v2, lambda d: (d.get("model") or {}).get("id"))]:
+        for sid, t, data in db.execute(query, (since * 1000,)):
+            d = json.loads(data)
+            tokens = d.get("tokens") or {}
+            cached = (tokens.get("cache") or {}).get("read", 0)
+            yield sid, t / 1000, model(d) or "?", tokens.get("input", 0), cached, d.get("cost", 0.0)
+
+
+def sessions(db):
+    rows = db.execute("select id, title, directory from session union all select id, title, directory from session_v2")
+    return {sid: (title or "", directory.replace(str(Path.home()), "~")) for sid, title, directory in rows}
+
+
+def k(n):
+    return f"{n / 1e6:.1f}M" if n >= 1e6 else f"{n / 1e3:.0f}k"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--days", type=float, default=7, help="look back this many days (default 7)")
+    parser.add_argument("--top", type=int, default=10, help="sessions to list (default 10)")
+    parser.add_argument("--db", type=Path, default=DB)
+    args = parser.parse_args()
+
+    db = sqlite3.connect(f"file:{args.db}?mode=ro", uri=True)
+    rows = list(steps(db, int(time.time() - args.days * 86400)))
+    names = sessions(db)
+
+    by_day, by_model = defaultdict(lambda: [0.0, 0]), defaultdict(lambda: [0.0, 0, 0])
+    by_session = defaultdict(lambda: dict(cost=0.0, steps=0, ctx=[], misses=0, miss_cost=0.0, start=1e12, model=""))
+    for sid, t, model, uncached, cached, cost in rows:
+        by_day[time.strftime("%Y-%m-%d", time.gmtime(t))][0] += cost
+        by_day[time.strftime("%Y-%m-%d", time.gmtime(t))][1] += 1
+        m = by_model[model]
+        m[0] += cost; m[1] += uncached; m[2] += cached
+        s = by_session[sid]
+        s["cost"] += cost; s["steps"] += 1; s["ctx"].append(uncached + cached)
+        s["start"] = min(s["start"], t); s["model"] = model
+        if cached == 0 and uncached > MISS_TOKENS:
+            s["misses"] += 1; s["miss_cost"] += cost
+
+    total = sum(c for c, _ in by_day.values())
+    print(f"OpenCode spend, last {args.days:g} days: ${total:.2f} over {len(rows)} model steps\n")
+    print("By day (UTC)")
+    for day, (cost, n) in sorted(by_day.items()):
+        print(f"  {day}  ${cost:7.2f}  {n:5d} steps")
+    print("\nBy model                          cost   uncached   cached")
+    for model, (cost, uncached, cached) in sorted(by_model.items(), key=lambda x: -x[1][0]):
+        print(f"  {model:28.28} ${cost:7.2f}  {k(uncached):>9}  {k(cached):>7}")
+    print("\nSessions, most expensive first")
+    print("      cost  steps  avg ctx  max ctx  cache misses      started (UTC)     title")
+    top = sorted(by_session.items(), key=lambda x: -x[1]["cost"])[: args.top]
+    for sid, s in top:
+        title, directory = names.get(sid, ("?", "?"))
+        ctx = s["ctx"]
+        misses = f"{s['misses']:3d} (${s['miss_cost']:.2f})"
+        started = time.strftime("%Y-%m-%d %H:%M", time.gmtime(s["start"]))
+        print(f"  ${s['cost']:7.2f}  {s['steps']:5d}  {k(sum(ctx) / len(ctx)):>7}  {k(max(ctx)):>7}  {misses:16}  {started}  {title[:50]}  [{directory}]")
+    print(
+        "\nA cache miss re-sends the whole context at the full input price, and pauses of a few"
+        "\nminutes cause them. Big 'avg ctx' and 'cache misses' columns mean: start a fresh"
+        "\nsession (/handoff) sooner."
+    )
+
+
+if __name__ == "__main__":
+    main()
