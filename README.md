@@ -353,7 +353,7 @@ Inside nvim, `:Kmode light` does the same (tab-completes mode names), and
 up the next time they get focus.
 
 Modes shipped: `default` (the base theme), `dark` (Catppuccin Mocha), `light`
-(Catppuccin Latte), `warm` (Gruvbox shifted to red), `contrast` (Modus Vivendi, WCAG AAA),
+(Catppuccin Latte), `warm` (Gruvbox shifted to red, orange and yellow), `contrast` (Modus Vivendi, WCAG AAA),
 `redshift` (red-only, for night), `abyss` (black and electric blue; nearly
 opaque). Each mode also sets its own wallpaper, opacity, blur and tint;
 `contrast` and `redshift` are fully opaque.
