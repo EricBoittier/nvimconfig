@@ -21,10 +21,16 @@ fi
 rm -f "$CFG"/{dark,light,no-preference}-theme.auto.conf
 
 if [[ $m == auto ]]; then
-  # follow macOS appearance: dark <-> light
+  # follow macOS appearance: dark <-> light. kitty switches the colours itself from
+  # these files but ignores everything else in them (image, opacity, blur), so the
+  # matching mode also goes into current-theme.conf. kmode_auto.py, a kitty watcher,
+  # swaps that when the appearance changes.
   cp "$MODES/dark.conf"  "$CFG/dark-theme.auto.conf"
   cp "$MODES/light.conf" "$CFG/light-theme.auto.conf"
   cp "$MODES/dark.conf"  "$CFG/no-preference-theme.auto.conf"
+  now=dark
+  if [[ $(uname) == Darwin ]] && ! defaults read -g AppleInterfaceStyle 2>/dev/null | grep -q Dark; then now=light; fi
+  cp "$MODES/$now.conf" "$CFG/current-theme.conf"
 else
   cp "$MODES/$m.conf" "$CFG/current-theme.conf"
 fi

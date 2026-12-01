@@ -325,9 +325,10 @@ with auto-wrapping in `tex` buffers.
 | File | Purpose |
 | --- | --- |
 | `kitty.conf` | Main config (FiraCode 17pt, 0.85 opacity + blur, aurora wallpaper, remote control on) |
-| `backgrounds/aurora.png` | Wallpaper behind the translucent background |
+| `backgrounds/*.png` | Wallpapers behind the translucent background, one per mode |
 | `modes/*.conf` | The colour modes `kmode` can switch between (one kitty theme file each) |
 | `kmode` | Colour-mode switcher, see below |
+| `kmode_auto.py` | kitty watcher that keeps `kmode auto`'s wallpaper and opacity in step with macOS light/dark |
 | `kfont` | Font switcher: `kfont` lists the installed Nerd Fonts, `kfont <name> [size]` switches every kitty window, `kfont reset` returns to the `kitty.conf` font. The choice is machine-local (`current-font.conf`). |
 | `theme.conf` | Machine-local base theme, not tracked (seeded from `modes/default.conf`) |
 | `open-actions.conf` | What clicked links open (web/HTML/PDF/images → Chrome, dirs → Finder) |
@@ -352,8 +353,9 @@ up the next time they get focus.
 
 Modes shipped: `default` (the base theme), `dark` (Catppuccin Mocha), `light`
 (Catppuccin Latte), `warm` (Gruvbox Dark), `contrast` (Modus Vivendi, WCAG AAA),
-`redshift` (red-only, for night), `abyss` (black and electric blue; the only
-mode that also sets its own background image, opacity and blur; nearly opaque).
+`redshift` (red-only, for night), `abyss` (black and electric blue; nearly
+opaque). Each mode also sets its own wallpaper, opacity, blur and tint;
+`contrast` and `redshift` are fully opaque.
 
 ### Add or change a mode
 
@@ -362,7 +364,10 @@ mode that also sets its own background image, opacity and blur; nearly opaque).
    or `kitten themes --dump-theme "Tokyo Night"`.
 2. Save it as `kitty/modes/<name>.conf` (only the `background`, `foreground`,
    `cursor`, `selection_*` and `color0`–`color15` lines matter).
-3. `kmode <name>`.
+3. Optionally give it its own look: copy the `background_*` lines from another
+   mode and put the image in `kitty/backgrounds/`. Without them it uses the
+   values in `kitty.conf`.
+4. `kmode <name>`.
 
 To change a mode's colours, edit its file and run `kmode <name>` again.
 
@@ -398,7 +403,11 @@ re-apply on the `User KmodeChanged` autocmd.
   `User KmodeChanged`.
 - nvim's background is transparent so the kitty wallpaper shows through. To
   make it solid, set `transparent = false` in `lua/slydragonn/plugins/kitty.lua`.
-- Not mode-aware: the wallpaper and the starship prompt.
+- kitty's own light/dark switching (`*-theme.auto.conf`) changes colours only, so
+  in `auto` the watcher `kmode_auto.py` swaps the wallpaper, opacity and blur on
+  the next focus change or command. Windows opened before the `watcher` line was
+  loaded do not run it; run `kmode auto` again there.
+- Not mode-aware: the tmux status line and the starship prompt.
 
 ### Troubleshooting
 
@@ -408,7 +417,7 @@ re-apply on the `User KmodeChanged` autocmd.
 - **nvim did not follow**: run `:Kmode`. It updates on focus, which needs
   `focus-events on` when running inside tmux (already set in `tmux/tmux.conf`).
 - **Colours look washed out**: the wallpaper shows through. Raise
-  `background_tint` (towards 1.0) or `background_opacity` in `kitty.conf`.
+  `background_tint` (towards 1.0) or `background_opacity` in `modes/<mode>.conf`.
 
 ## Ricing (bash, prompt, opening screen)
 
