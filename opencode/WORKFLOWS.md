@@ -7,10 +7,6 @@ steps × context size × price. Cached input costs 5 to 10% of the normal input 
 but after a pause of a few minutes the cache can be gone, and the next step bills the
 whole context at the full price.
 
-On 27 Nov 2026 one session cost $36.31: 192 steps at an average context of 349k tokens.
-21 of those steps missed the cache, mostly after pauses of 1.5 to 25 minutes, and cost
-$23.48 between them. Small sessions are cheap per step and cheap to miss.
-
 ## Which agent (Tab switches the primary agent)
 
 - `lean`: everyday work. Gemini 3.8 Flash does the steps (60 at most per message); it
@@ -21,13 +17,16 @@ $23.48 between them. Small sessions are cheap per step and cheap to miss.
   `/advise <question, with file:line ranges>`.
 - `build`: OpenCode's default, on whatever `/models` selects. Use it when the whole task
   needs a strong model.
-- `reviewer`: read-only review, 50 steps at most; `/review <PR number, ref or nothing>`.
+- `reviewer`: read-only review, 120 steps at most; `/review <PR number, ref or nothing>`.
+  A large diff takes many steps to read, at 400 lines per tool result: GROMACS #23's
+  6,199 lines are 16 reads before any context.
 
 ## Habits
 
 1. One task per session.
 2. Once the context passes about 150k (sidebar), or the task is done: `/handoff`, then a
-   new session with the handoff file attached.
+   new session with the handoff file attached. Handoffs go to `.opencode/handoffs/` in
+   the project, which ignores itself in git, so they never end up in a commit.
 3. Don't come back to a large idle session; hand off first.
 4. Ask for the end of long outputs (`tail`, `grep`), not the whole thing.
 

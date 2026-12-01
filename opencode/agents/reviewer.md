@@ -1,7 +1,7 @@
 ---
 description: Read-only code and PR reviewer.
 mode: all
-steps: 50
+steps: 120
 permissions:
   - { action: edit, resource: "*", effect: deny }
   - { action: shell, resource: "*", effect: ask }
