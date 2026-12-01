@@ -18,6 +18,14 @@ return {
 				"ts_ls",
 				"pyright",
 				"tailwindcss",
+				"bashls",
+				"clangd",
+				"marksman",
+				"neocmake",
+				"ruff",
+				"rust_analyzer",
+				"taplo",
+				"yamlls",
 			},
 		})
 
@@ -29,6 +37,9 @@ return {
 				"black", -- python formatter
 				"pylint",
 				"eslint_d",
+				"shellcheck", -- run by bashls
+				"actionlint", -- run by nvim-lint, as markdownlint
+				"markdownlint",
 			},
 		})
 	end,

@@ -297,7 +297,14 @@ per machine to authenticate.
 ## Language support
 
 Language servers installed by Mason: `cssls`, `eslint`, `html`, `jsonls`,
-`ts_ls`, `pyright`, `tailwindcss`.
+`ts_ls`, `pyright`, `ruff`, `tailwindcss`, `bashls` (with `shellcheck`), `clangd`,
+`neocmake`, `rust_analyzer`, `taplo` (TOML), `yamlls`, `marksman` (Markdown).
+`nvim-lint` runs `markdownlint`, and `actionlint` on GitHub workflows.
+
+- **C / C++** needs include paths: `cmake -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON`
+  writes `build/compile_commands.json`, which `clangd` finds. Projects without CMake
+  take theirs from clangd's `config.yaml` (macOS: `~/Library/Preferences/clangd/`).
+- **Python** uses `$VIRTUAL_ENV` or `$CONDA_PREFIX`, else the nearest `.venv` above the file.
 
 Formatters (run on save via `conform.nvim`): `prettier` for web/JSON/YAML/
 Markdown, `stylua` for Lua, `isort` + `black` for Python.

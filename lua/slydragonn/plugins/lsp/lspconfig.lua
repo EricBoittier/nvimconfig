@@ -79,9 +79,68 @@ return {
 		end
 
 		for _, server_name in ipairs(mason_lspconfig.get_installed_servers()) do
-			if server_name ~= "stylua" then
+			-- pylsp repeats what pyright and ruff report
+			if server_name ~= "stylua" and server_name ~= "pylsp" then
 				vim.lsp.config(server_name, { capabilities = capabilities })
 				vim.lsp.enable(server_name)
+			end
+		end
+
+		-- C / C++: include paths come from build/compile_commands.json (cmake -B build
+		-- -DCMAKE_EXPORT_COMPILE_COMMANDS=ON), or from clangd's own config.yaml. On macOS
+		-- use Apple's clangd, Mason's can be too old for the headers of the SDK. Files
+		-- without a .clang-format are not reformatted.
+		vim.lsp.config("clangd", {
+			capabilities = capabilities,
+			cmd = {
+				vim.fn.has("mac") == 1 and "/usr/bin/clangd" or "clangd",
+				"--background-index",
+				"--clang-tidy",
+				"--fallback-style=none",
+			},
+		})
+
+		-- Python: the environment of the shell, else the nearest .venv above the file
+		vim.lsp.config("pyright", {
+			capabilities = capabilities,
+			root_dir = function(bufnr, on_dir)
+				local markers = { ".venv", "pyrightconfig.json", "pyproject.toml", "setup.py", ".git" }
+				on_dir(vim.fs.root(bufnr, { markers }) or vim.fn.getcwd())
+			end,
+			on_init = function(client)
+				local env = vim.env.VIRTUAL_ENV or vim.env.CONDA_PREFIX
+				local venv = env or vim.fs.find(".venv", { path = client.root_dir, upward = true })[1]
+				local python = venv and venv .. "/bin/python"
+				if python and vim.fn.executable(python) == 1 then
+					client.settings = vim.tbl_deep_extend("force", client.settings or {}, {
+						python = { pythonPath = python },
+					})
+					client:notify("workspace/didChangeConfiguration", { settings = client.settings })
+				end
+			end,
+		})
+
+		-- The rust-analyzer of rustup matches the installed toolchain, Mason's can be newer
+		local rustup_analyzer = vim.fn.expand("~/.cargo/bin/rust-analyzer")
+		vim.fn.system({ rustup_analyzer, "--version" })
+		if vim.v.shell_error == 0 then
+			vim.lsp.config("rust_analyzer", {
+				cmd = { rustup_analyzer },
+				cmd_env = { PATH = vim.fn.expand("~/.cargo/bin") .. ":" .. vim.env.PATH },
+			})
+		end
+
+		-- One file at a time, unless the project has a .marksman.toml: marksman refuses the
+		-- folders of git worktrees ("Workspace folder is bogus")
+		vim.lsp.config("marksman", {
+			root_dir = function(bufnr, on_dir)
+				on_dir(vim.fs.root(bufnr, ".marksman.toml"))
+			end,
+		})
+
+		local function enable_if_installed(server, command)
+			if vim.fn.executable(command) == 1 then
+				vim.lsp.enable(server)
 			end
 		end
 
@@ -96,13 +155,13 @@ return {
 				})
 			end,
 		})
-		vim.lsp.enable("svelte")
+		enable_if_installed("svelte", "svelteserver")
 
 		vim.lsp.config("graphql", {
 			capabilities = capabilities,
 			filetypes = { "graphql", "gql", "svelte", "typescriptreact", "javascriptreact" },
 		})
-		vim.lsp.enable("graphql")
+		enable_if_installed("graphql", "graphql-lsp")
 
 		vim.lsp.config("emmet_ls", {
 			capabilities = capabilities,
@@ -111,7 +170,7 @@ return {
 				"sass", "scss", "less", "svelte",
 			},
 		})
-		vim.lsp.enable("emmet_ls")
+		enable_if_installed("emmet_ls", "emmet-ls")
 
 		vim.lsp.config("lua_ls", {
 			capabilities = capabilities,

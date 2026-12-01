@@ -29,6 +29,9 @@ return {
 			"dockerfile",
 			"gitignore",
 			"c",
+			"cpp",
+			"cmake",
+			"toml",
 			"rust",
 		})
 
