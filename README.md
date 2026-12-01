@@ -328,6 +328,7 @@ with auto-wrapping in `tex` buffers.
 | `backgrounds/*.png` | Wallpapers behind the translucent background, one per mode |
 | `modes/*.conf` | The colour modes `kmode` can switch between (one kitty theme file each) |
 | `kmode` | Colour-mode switcher, see below |
+| `kmode-derive` | Writes the tmux and starship colours for a mode (called by `kmode`) |
 | `kmode_auto.py` | kitty watcher that keeps `kmode auto`'s wallpaper and opacity in step with macOS light/dark |
 | `kfont` | Font switcher: `kfont` lists the installed Nerd Fonts, `kfont <name> [size]` switches every kitty window, `kfont reset` returns to the `kitty.conf` font. The choice is machine-local (`current-font.conf`). |
 | `theme.conf` | Machine-local base theme, not tracked (seeded from `modes/default.conf`) |
@@ -352,10 +353,16 @@ Inside nvim, `:Kmode light` does the same (tab-completes mode names), and
 up the next time they get focus.
 
 Modes shipped: `default` (the base theme), `dark` (Catppuccin Mocha), `light`
-(Catppuccin Latte), `warm` (Gruvbox Dark), `contrast` (Modus Vivendi, WCAG AAA),
+(Catppuccin Latte), `warm` (Gruvbox shifted to red), `contrast` (Modus Vivendi, WCAG AAA),
 `redshift` (red-only, for night), `abyss` (black and electric blue; nearly
 opaque). Each mode also sets its own wallpaper, opacity, blur and tint;
 `contrast` and `redshift` are fully opaque.
+
+One mode per colour: `red`, `orange`, `yellow`, `green`, `teal`, `blue`, `purple`,
+`pink`. Pop culture: `adventure` (Adventure Time), `tron`, `batman`, `spiderman`.
+These start from [kitty-themes](https://github.com/dexpota/kitty-themes) palettes
+(named in each file), with colours lightened until text reaches 4.5:1 over the
+wallpaper and some hues replaced so red still means red and green means green.
 
 ### Add or change a mode
 
@@ -407,7 +414,12 @@ re-apply on the `User KmodeChanged` autocmd.
   in `auto` the watcher `kmode_auto.py` swaps the wallpaper, opacity and blur on
   the next focus change or command. Windows opened before the `watcher` line was
   loaded do not run it; run `kmode auto` again there.
-- Not mode-aware: the tmux status line and the starship prompt.
+- `kmode-derive` writes the tmux and starship colours from the mode file:
+  `tmux-colors.conf` (read by `tmux/look.conf`; running tmux servers update at once)
+  and a copy of `starship.toml` with a `kmode` palette (next prompt, in shells
+  started after the first `kmode`). After editing `starship/starship.toml` run
+  `kmode <name>` again. Where kmode has not run, both use Catppuccin Macchiato.
+- Not mode-aware: fastfetch and the shell banner.
 
 ### Troubleshooting
 
@@ -427,7 +439,7 @@ The aesthetic layer. Everything lives in this repo and is symlinked into place:
 | --- | --- | --- |
 | `shell/ricing.sh` | sourced from `~/.bashrc` or `~/.zshrc` | Opening banner (once per top-level shell), modern-tool aliases, starship/zoxide/fzf init. Works in bash and zsh; every optional tool is guarded. |
 | `fastfetch/config.jsonc` | `~/.config/fastfetch` | fastfetch layout for the opening screen |
-| `starship/starship.toml` | `~/.config/starship.toml` | Starship prompt (Catppuccin Macchiato, powerline-style) |
+| `starship/starship.toml` | `~/.config/starship.toml` | Starship prompt (powerline-style; colours follow `kmode`) |
 
 Link the config files (all platforms):
 

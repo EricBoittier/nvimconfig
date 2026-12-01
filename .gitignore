@@ -27,5 +27,7 @@ kitty/theme.conf
 kitty/.kmode
 kitty/current-theme.conf
 kitty/current-font.conf
+kitty/tmux-colors.conf
+kitty/starship.toml
 kitty/*-theme.auto.conf
 kitty/*.bak

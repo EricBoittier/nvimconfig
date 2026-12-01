@@ -7,6 +7,7 @@ and does nothing unless the mode is `auto`. Loaded by `watcher` in kitty.conf, s
 runs in windows opened after kitty read that line.
 """
 import os
+import subprocess
 
 from kitty.constants import config_dir
 from kitty.fast_data_types import glfw_get_system_color_theme
@@ -29,6 +30,11 @@ def sync(boss):
         return
     with open(os.path.join(config_dir, "current-theme.conf"), "w", encoding="utf-8") as f:
         f.write(want)
+    # tmux and starship colours; kitty keeps running if this fails.
+    try:
+        subprocess.Popen([os.path.join(config_dir, "kmode-derive"), mode])
+    except OSError:
+        pass
     boss.load_config_file()
 
 

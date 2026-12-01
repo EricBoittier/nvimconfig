@@ -11,9 +11,15 @@ _rice_mac=0
 
 # Config root: honours XDG_CONFIG_HOME, for machines where ~/.config is not writable.
 _rice_cfg=${XDG_CONFIG_HOME:-$HOME/.config}
-# starship only looks in ~/.config unless told otherwise.
-if [[ -z ${STARSHIP_CONFIG:-} && -f $_rice_cfg/starship.toml ]]; then
-  export STARSHIP_CONFIG=$_rice_cfg/starship.toml
+# starship only looks in ~/.config unless told otherwise. kmode writes a copy with the
+# current mode's colours; prefer that, also over a default path inherited from a parent
+# shell. A STARSHIP_CONFIG you set yourself is left alone.
+if [[ -z ${STARSHIP_CONFIG:-} || $STARSHIP_CONFIG == "$_rice_cfg/starship.toml" ]]; then
+  if [[ -f $_rice_cfg/kitty/starship.toml ]]; then
+    export STARSHIP_CONFIG=$_rice_cfg/kitty/starship.toml
+  elif [[ -f $_rice_cfg/starship.toml ]]; then
+    export STARSHIP_CONFIG=$_rice_cfg/starship.toml
+  fi
 fi
 
 # ---- helpers -----------------------------------------------------------------

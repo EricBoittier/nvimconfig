@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# kmode-derive <mode>: write the tmux and starship colours for a mode, from modes/<mode>.conf.
+# Called by kmode and kmode_auto.py. Writes two gitignored files to the kitty config dir:
+#   tmux-colors.conf  @k_* options, read by tmux/look.conf
+#   starship.toml     starship/starship.toml with a `kmode` palette (used by shell/ricing.sh)
+set -euo pipefail
+CFG="${KITTY_CONFIG_DIRECTORY:-${XDG_CONFIG_HOME:-$HOME/.config}/kitty}"
+NV="${XDG_CONFIG_HOME:-$HOME/.config}/nvim"
+conf="$CFG/modes/${1:?usage: kmode-derive <mode>}.conf"
+[[ -f $conf ]] || { echo "kmode-derive: no such mode: $1" >&2; exit 1; }
+
+# Prints "tmux <name> <hex>" and "star <name> <hex>" lines.
+palette() {
+  awk '
+  function hex(s,  i, n) { n=0; s=tolower(s); for (i=1;i<=length(s);i++) n=n*16+index("0123456789abcdef",substr(s,i,1))-1; return n }
+  function ch(c,i) { return hex(substr(c, 2*i, 2)) }
+  function mix(a,b,t,  i,o) { o="#"; for (i=1;i<=3;i++) o=o sprintf("%02x", int(ch(a,i)*t+ch(b,i)*(1-t)+.5)); return o }
+  function lin(x) { x/=255; return x<=.03928 ? x/12.92 : exp(2.4*log((x+.055)/1.055)) }
+  function lum(c) { return .2126*lin(ch(c,1))+.7152*lin(ch(c,2))+.0722*lin(ch(c,3)) }
+  function cr(a,b,  x,y,t) { x=lum(a); y=lum(b); if (x<y) {t=x;x=y;y=t} return (x+.05)/(y+.05) }
+  # c if it reads on b, else pulled towards the foreground until it does
+  function fit(c,b,min,  t,o) { o=c; for (t=.9; cr(o,b)<min && t>=0; t-=.1) o=mix(c,fg,t); return o }
+  function out(k,n,v) { print k, n, v }
+  $2 ~ /^#[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]$/ { v[$1]=tolower($2) }
+  END {
+    fg=v["foreground"]; bg=v["background"]
+    ac = ("active_border_color" in v) ? v["active_border_color"] : v["color4"]
+    s0=mix(fg,bg,.16)
+    accent=fit(ac,bg,4.5); pill=fit(ac,s0,3.5); cyan=fit(v["color6"],s0,4.5)
+    dim=fit(mix(fg,bg,.6),bg,4.5)
+    out("tmux","fg",fg); out("tmux","bg",bg); out("tmux","surface",mix(fg,bg,.16)); out("tmux","select",mix(fg,bg,.25))
+    out("tmux","dim",dim); out("tmux","accent",accent); out("tmux","accent2",cyan); out("tmux","warn",fit(v["color3"],bg,4.5))
+    n=split("rosewater flamingo pink mauve red maroon peach yellow green teal sky sapphire blue",a," ")
+    split("color9 color9 color13 color5 color1 color1 color3 color3 color2 color6 color14 color12 color4",b," ")
+    for (i=1;i<=n;i++) out("star",a[i],fit(v[b[i]],s0,4.5))
+    out("star","lavender",pill); out("star","text",fg)
+    n=split("subtext1 subtext0 overlay2 overlay1 overlay0 surface2 surface1 surface0 mantle crust",a," ")
+    split(".9 .8 .7 .6 .5 .4 .25 .16 .06 .10",b," ")
+    for (i=1;i<=n;i++) out("star",a[i],mix(fg,bg,b[i]))
+    out("star","base",bg)
+  }' "$conf"
+}
+colours=$(palette)
+
+{ echo "# written by kmode ($1); do not edit"
+  awk '$1=="tmux" { printf "set -g @k_%s \"%s\"\n", $2, $3 }' <<<"$colours"; } > "$CFG/tmux-colors.conf"
+
+star="$NV/starship/starship.toml"
+if [[ -f $star ]]; then
+  { echo "# written by kmode ($1) from starship/starship.toml; do not edit"
+    sed 's/^palette = .*/palette = "kmode"/' "$star"
+    printf '\n\n[palettes.kmode]\n'
+    awk '$1=="star" { printf "%s = \"%s\"\n", $2, $3 }' <<<"$colours"; } > "$CFG/starship.toml.tmp"
+  mv "$CFG/starship.toml.tmp" "$CFG/starship.toml"
+fi
+
+# Running tmux servers pick the colours up at once.
+# (kitty started from the Dock may lack Homebrew in PATH.)
+PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
+look="$NV/tmux/look.conf"
+if command -v tmux >/dev/null && [[ -f $look ]]; then tmux source-file "$look" >/dev/null 2>&1 || true; fi
