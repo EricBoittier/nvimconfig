@@ -86,9 +86,27 @@ local function macos_is_dark()
 	return vim.v.shell_error == 0 and out:match("Dark") ~= nil
 end
 
---- Name of the active mode: what kmode last wrote, "auto" resolved to dark/light.
+-- File naming this panel's own mode (`kmode <mode> here`), or nil outside kitty/tmux.
+-- Same names as in kitty/kmode.
+local function panel_file()
+	local dir, env = kitty_dir() .. "/.kmode-panels/", vim.env
+	if env.TMUX and env.TMUX_PANE then
+		local pid = env.TMUX:match(",(%d+),")
+		return pid and (dir .. "tmux-" .. pid .. "-" .. env.TMUX_PANE:gsub("%%", "")) or nil
+	elseif env.KITTY_PID and env.KITTY_WINDOW_ID then
+		return dir .. "kitty-" .. env.KITTY_PID .. "-" .. env.KITTY_WINDOW_ID
+	end
+end
+
+local function panel_mode()
+	local f = panel_file()
+	return f and read_first_line(f)
+end
+
+--- Name of the active mode: this panel's own, else what kmode last wrote, with
+--- "auto" resolved to dark/light.
 function M.current()
-	local m = read_first_line(kitty_dir() .. "/.kmode") or "default"
+	local m = panel_mode() or read_first_line(kitty_dir() .. "/.kmode") or "default"
 	if m == "auto" then
 		m = macos_is_dark() and "dark" or "light"
 	end
@@ -213,6 +231,25 @@ function M.apply(force)
 	vim.api.nvim_exec_autocmds("User", { pattern = "KmodeChanged", modeline = false })
 end
 
+-- Write an escape sequence to the terminal nvim runs in.
+local function send(seq)
+	if vim.api.nvim_ui_send then
+		vim.api.nvim_ui_send(seq)
+	else -- nvim < 0.12
+		io.stdout:write(seq)
+		io.stdout:flush()
+	end
+end
+
+-- Undo `kmode <mode> here` in this panel.
+local function reset_panel()
+	local seq = ""
+	for _, n in ipairs({ 104, 110, 111, 112, 117, 119 }) do
+		seq = seq .. "\27]" .. n .. "\27\\"
+	end
+	send(seq)
+end
+
 -- Ask kitty to reload its config. The kmode script cannot do it from here: `kitten @`
 -- needs kitty's own tty, and a long-running kitty can ignore SIGUSR1. nvim does own
 -- that tty, so send the remote-control escape code for `kitten @ load-config`.
@@ -225,12 +262,7 @@ local function reload_kitty()
 	if vim.env.TMUX then -- needs `allow-passthrough on` (set in tmux/tmux.conf)
 		seq = "\27Ptmux;" .. seq:gsub("\27", "\27\27") .. "\27\\"
 	end
-	if vim.api.nvim_ui_send then
-		vim.api.nvim_ui_send(seq)
-	else -- nvim < 0.12
-		io.stdout:write(seq)
-		io.stdout:flush()
-	end
+	send(seq)
 end
 
 function M.setup()
@@ -246,10 +278,14 @@ function M.setup()
 	vim.api.nvim_create_user_command("Kmode", function(opts)
 		local m = opts.args
 		if m ~= "" then
+			local had_panel = panel_mode() ~= nil
 			local out = vim.fn.system({ kitty_dir() .. "/kmode", m })
 			if vim.v.shell_error ~= 0 then
 				vim.notify(out, vim.log.levels.ERROR)
 				return
+			end
+			if had_panel then
+				reset_panel()
 			end
 			reload_kitty()
 		end

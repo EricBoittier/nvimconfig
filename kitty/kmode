@@ -1,19 +1,93 @@
 #!/usr/bin/env bash
 # kmode — switch kitty colour mode and live-reload all kitty instances.
-# Usage: kmode [<mode>|auto]   (no arg = list)
+# Usage: kmode [<mode>|auto] [here]   (no arg = list)
+#        kmode <mode> here   colours of this kitty panel (or tmux pane) only
+#        kmode reset here    back to the global mode
 # Add your own: drop any kitty theme file into ~/.config/kitty/modes/<name>.conf
 # nvim reads the same file (lua/slydragonn/kmode.lua); tmux and starship get their
 # colours from it through kmode-derive.
 set -euo pipefail
 CFG="${KITTY_CONFIG_DIRECTORY:-${XDG_CONFIG_HOME:-$HOME/.config}/kitty}"; MODES="$CFG/modes"
 
+# A panel with its own mode has a file here: the mode, the panel's tty and the pid of
+# its shell. nvim reads the first line (lua/slydragonn/kmode.lua).
+# The name is tmux-<server pid>-<pane> in tmux, else kitty-<pid>-<window>.
+PANELS="$CFG/.kmode-panels"; panel=""
+if [[ -n ${TMUX:-} && -n ${TMUX_PANE:-} ]]; then
+  t=${TMUX#*,}; panel="$PANELS/tmux-${t%%,*}-${TMUX_PANE#%}"
+elif [[ -n ${KITTY_PID:-} && -n ${KITTY_WINDOW_ID:-} ]]; then
+  panel="$PANELS/kitty-$KITTY_PID-$KITTY_WINDOW_ID"
+fi
+# Drop files left by kitty or tmux processes, or panel shells, that have exited. A
+# closed kitty window leaves kitty running and its tty goes to the next new window, so
+# the shell is what tells whether the panel still exists.
+for f in "$PANELS"/*-*-*; do
+  [[ -e $f ]] || continue
+  p=${f##*/}; p=${p#*-}; sh=$(sed -n 3p "$f")
+  if ! kill -0 "${p%-*}" 2>/dev/null; then rm -f "$f"
+  elif [[ -n $sh ]] && ! kill -0 "$sh" 2>/dev/null; then rm -f "$f"; fi
+done
+
+# Colours of one panel go through escape codes, so they also work inside tmux.
+panel_colours() {
+  awk '
+  $2 ~ /^#[0-9A-Fa-f]+$/ {
+    if ($1 ~ /^color[0-9]+$/) printf "\033]4;%d;%s\033\\", substr($1, 6), $2
+    else if ($1 in osc) printf "\033]%d;%s\033\\", osc[$1], $2
+  }
+  BEGIN { osc["foreground"]=10; osc["background"]=11; osc["cursor"]=12
+          osc["selection_background"]=17; osc["selection_foreground"]=19 }' "$1"
+}
+# A config reload resets a panel's 16 colours but not its background, so paint the
+# panels with their own mode again, once kitty has had time to reload.
+repaint_panels() {
+  ( sleep 0.5
+    for f in "$PANELS"/*-*-*; do
+      [[ -e $f ]] || continue
+      { read -r pm; read -r pt; read -r sh || true; } <"$f" || continue
+      [[ -z $sh ]] || kill -0 "$sh" 2>/dev/null || { rm -f "$f"; continue; }
+      if [[ -w $pt && -f $MODES/$pm.conf ]]; then panel_colours "$MODES/$pm.conf" >"$pt"; fi
+    done ) </dev/null >/dev/null 2>&1 &
+}
+panel_reset() { printf '\033]%s\033\\' 104 110 111 112 117 119; }
+
+# Internal: called after a reload by kfont and kmode_auto.py.
+if [[ ${1:-} == --repaint ]]; then repaint_panels; exit 0; fi
+
 if [[ $# -eq 0 ]]; then
   echo "current: $(cat "$CFG/.kmode" 2>/dev/null || echo unknown)"
+  if [[ -n $panel && -f $panel ]]; then echo "here:    $(head -1 "$panel")"; fi
   echo "modes:   auto $(ls "$MODES" | sed 's/\.conf$//' | tr '\n' ' ')"
   exit 0
 fi
 
 m="$1"
+here=""
+case "${2:-}" in
+  here|--here) here=1 ;;
+  "") ;;
+  *) echo "kmode: unknown option: $2 (did you mean: kmode $m here?)" >&2; exit 2 ;;
+esac
+
+if [[ -n $here ]]; then
+  [[ -n $panel ]] || { echo "kmode: not in a kitty panel or tmux pane" >&2; exit 1; }
+  [[ -z ${NVIM:-} ]] || { echo "kmode: 'here' does not work inside nvim; run it in the shell" >&2; exit 1; }
+  if [[ $m == reset ]]; then
+    panel_reset >/dev/tty; rm -f "$panel"
+    echo "this panel → $(cat "$CFG/.kmode" 2>/dev/null || echo default) (global mode)"; exit 0
+  fi
+  c=$m
+  if [[ $m == auto ]]; then
+    c=dark
+    if [[ $(uname) == Darwin ]] && ! defaults read -g AppleInterfaceStyle 2>/dev/null | grep -q Dark; then c=light; fi
+  fi
+  [[ -f $MODES/$c.conf ]] || { echo "unknown mode: $m" >&2; exec "$0"; }
+  panel_reset >/dev/tty; panel_colours "$MODES/$c.conf" >/dev/tty
+  mkdir -p "$PANELS"; printf '%s\n/dev/%s\n%s\n' "$c" "$(ps -o tty= -p $$ | tr -d ' ')" "$PPID" > "$panel"
+  echo "this panel → $c  (kmode reset here to undo; wallpaper and opacity stay: kitty sets those per OS window)"
+  exit 0
+fi
+
 if [[ $m != auto && ! -f $MODES/$m.conf ]]; then
   echo "unknown mode: $m" >&2; exec "$0"
 fi
@@ -38,6 +112,12 @@ fi
 "$CFG/kmode-derive" "${now:-$m}" || echo "kmode: tmux/starship colours not updated" >&2
 
 echo "$m" > "$CFG/.kmode"
+# A global switch typed in a panel with its own mode applies to that panel too.
+# (Inside nvim, :Kmode sends the reset itself.)
+if [[ -n $panel && -f $panel ]]; then
+  rm -f "$panel"
+  if [[ -z ${NVIM:-} ]]; then { panel_reset >/dev/tty; } 2>/dev/null || true; fi
+fi
 # Reload this kitty over remote control first: a long-running kitty can ignore
 # SIGUSR1, and load-config reports whether it worked. It needs kitty's own tty (or
 # KITTY_LISTEN_ON). Inside tmux, send the same request through tmux's passthrough
@@ -56,4 +136,5 @@ fi
 # process.
 pids=$(ps -A -o pid= -o comm= | awk -v skip="$reloaded" '{n=$2; sub(".*/", "", n)} n=="kitty" && $1!=skip {print $1}')
 [[ -n $pids ]] && kill -USR1 $pids 2>/dev/null || true
+repaint_panels
 echo "kitty mode → $m  (nvim follows on focus, or run :Kmode)"

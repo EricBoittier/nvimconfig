@@ -25,6 +25,7 @@ kitty/theme.conf
 
 # kitty runtime state written by kitty/kmode
 kitty/.kmode
+kitty/.kmode-panels/
 kitty/current-theme.conf
 kitty/current-font.conf
 kitty/tmux-colors.conf

@@ -34,6 +34,7 @@ reload() {
   fi
   pids=$(ps -A -o pid= -o comm= | awk -v skip="$reloaded" '{n=$2; sub(".*/", "", n)} n=="kitty" && $1!=skip {print $1}')
   [[ -n $pids ]] && kill -USR1 $pids 2>/dev/null || true
+  "$CFG/kmode" --repaint 2>/dev/null || true  # panels with their own mode
 }
 
 case "${1:-}" in

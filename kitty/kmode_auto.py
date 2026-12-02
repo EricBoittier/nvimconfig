@@ -36,6 +36,11 @@ def sync(boss):
     except OSError:
         pass
     boss.load_config_file()
+    # A reload resets the colours of panels with their own mode (`kmode <mode> here`).
+    try:
+        subprocess.Popen([os.path.join(config_dir, "kmode"), "--repaint"])
+    except OSError:
+        pass
 
 
 def on_focus_change(boss, window, data):

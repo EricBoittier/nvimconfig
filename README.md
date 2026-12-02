@@ -346,11 +346,18 @@ both read the same `kitty/modes/<mode>.conf`.
 kmode            # show the current mode and list the available ones
 kmode light      # switch: kitty reloads at once, in every window
 kmode auto       # follow macOS light/dark appearance
+kmode red here   # only this kitty panel (or tmux pane)
+kmode reset here # this panel back to the global mode
 ```
 
 Inside nvim, `:Kmode light` does the same (tab-completes mode names), and
 `:Kmode` alone re-applies the current one. Already-open nvims pick the new mode
 up the next time they get focus.
+
+`here` changes the panel's colours, and nvim started in it follows. Wallpaper,
+opacity and tab bar belong to the whole OS window, so those stay, as do the tmux
+status line and the starship prompt. A plain `kmode <name>` typed in the panel
+also clears it.
 
 Modes shipped: `default` (the base theme), `dark` (Catppuccin Mocha), `light`
 (Catppuccin Latte), `warm` (Gruvbox shifted to red, orange and yellow), `contrast` (Modus Vivendi, WCAG AAA),
