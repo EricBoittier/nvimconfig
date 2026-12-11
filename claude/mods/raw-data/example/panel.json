@@ -6,10 +6,119 @@
       "title": "Demo sweep",
       "note": "One row per run. Units in the column names.",
       "source": "/path/to/results",
-      "columns": ["run", "status", "E_meV_atom", "F_meV_A", "path"],
+      "columns": [
+        "run",
+        "arm",
+        "frac",
+        "status",
+        "E_meV_atom",
+        "F_meV_A",
+        "path"
+      ],
       "rows": [
-        { "run": "a/s0", "status": "done", "E_meV_atom": 0.21, "F_meV_A": 4.9, "path": "/path/to/results/a/s0" },
-        { "run": "a/s1", "status": "running", "E_meV_atom": null, "F_meV_A": null, "path": "/path/to/results/a/s1" }
+        {
+          "run": "a/f0.5/s0",
+          "arm": "a",
+          "frac": 0.5,
+          "status": "done",
+          "E_meV_atom": 0.21,
+          "F_meV_A": 4.9,
+          "path": "/path/to/results/a/f0.5/s0"
+        },
+        {
+          "run": "a/f1/s0",
+          "arm": "a",
+          "frac": 1.0,
+          "status": "done",
+          "E_meV_atom": 0.19,
+          "F_meV_A": 4.6,
+          "path": "/path/to/results/a/f1/s0"
+        },
+        {
+          "run": "b/f0.5/s0",
+          "arm": "b",
+          "frac": 0.5,
+          "status": "done",
+          "E_meV_atom": 0.25,
+          "F_meV_A": 5.2,
+          "path": "/path/to/results/b/f0.5/s0"
+        },
+        {
+          "run": "b/f1/s0",
+          "arm": "b",
+          "frac": 1.0,
+          "status": "running",
+          "E_meV_atom": null,
+          "F_meV_A": null,
+          "path": "/path/to/results/b/f1/s0"
+        }
+      ],
+      "plots": [
+        {
+          "title": "F vs fraction",
+          "kind": "line",
+          "x": "frac",
+          "y": "F_meV_A",
+          "group": "arm"
+        },
+        {
+          "title": "E vs F",
+          "kind": "scatter",
+          "x": "F_meV_A",
+          "y": "E_meV_atom",
+          "group": "arm"
+        },
+        {
+          "title": "F histogram",
+          "kind": "hist",
+          "x": "F_meV_A",
+          "bins": 10
+        },
+        {
+          "title": "Parity (inline data)",
+          "kind": "scatter",
+          "diagonal": true,
+          "xlabel": "DFT",
+          "ylabel": "model",
+          "series": [
+            {
+              "name": "test",
+              "x": [
+                1,
+                2,
+                3,
+                4
+              ],
+              "y": [
+                1.1,
+                1.9,
+                3.2,
+                3.9
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Loss over time",
+          "kind": "line",
+          "time": true,
+          "logy": true,
+          "series": [
+            {
+              "name": "train",
+              "x": [
+                "2026-01-01T10:00:00",
+                "2026-01-01T11:00:00",
+                "2026-01-01T12:00:00"
+              ],
+              "y": [
+                1.0,
+                0.3,
+                0.1
+              ]
+            }
+          ]
+        }
       ]
     }
   ]

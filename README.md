@@ -546,6 +546,13 @@ The pane reads `panel.json` from the **Data folder** option (`/config`, default
 (and `checkpoint`) is copied on click and not drawn as a column. If `refresh.sh` sits in the
 same folder, the refresh button runs it and then rereads the file.
 
+**Plots** (the Plots button) are drawn in braille dots, so they work in any terminal:
+scatter (with `"diagonal": true` for parity plots), line, time series (`"time": true`,
+ISO times or epoch seconds on x) and histograms. A lane's `plots` list gives ready-made
+ones (`kind`, `x`, `y`, `group` to split into coloured series, `logx`/`logy`, `bins`), read
+from its rows or from inline `series` of `{name, x, y}`. A Custom plot is always last: its
+buttons cycle the kind and the x, y and group columns.
+
 ## Notes
 
 - `lazy-lock.json` **is** committed on purpose — it's what keeps machines in sync.

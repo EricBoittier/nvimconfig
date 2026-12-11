@@ -2,12 +2,14 @@ import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
 import type { View } from '../types'
+import { draw, seriesOf } from './plot'
+import type { PlotSpec } from './plot'
 
 const PANE = 'raw-data'
-const EMPTY: View = { lane: 0, row: 0, col: 0, tick: 0, note: '' }
-const view = atom({ plugin: 'raw-data', key: 'view' } as const, EMPTY, { shape: 'view-1' })
+const EMPTY: View = { lane: 0, row: 0, col: 0, tick: 0, note: '', mode: 'table', plot: 0, ck: 0, cx: 0, cy: 1, cg: -1 }
+const view = atom({ plugin: 'raw-data', key: 'view' } as const, EMPTY, { shape: 'view-2' })
 
-type Lane = { key: string; title: string; note: string; source: string; columns: string[]; rows: Record<string, unknown>[] }
+type Lane = { key: string; title: string; note: string; source: string; columns: string[]; rows: Record<string, unknown>[]; plots?: PlotSpec[] }
 type Panel = { built: string; lanes: Lane[] }
 let cache: { tick: number; panel: Panel } | undefined
 
@@ -78,6 +80,25 @@ export const register: Register = (on, options) => {
     const row = Math.min(v.row, Math.max(0, lane.rows.length - rowsRoom))
     const body = lane.rows.slice(row, row + rowsRoom)
     const set = (f: (x: View) => View) => () => update($, view, x => f(x ?? EMPTY))
+
+    // Plots: the lane's own specs, then one custom plot built from the buttons.
+    const numeric = data.filter(c => lane.rows.some(r => typeof r[c] === 'number'))
+    const text = lane.columns.filter(c => !PATHS.has(c) && !numeric.includes(c))
+    const kinds = ['scatter', 'line', 'hist'] as const
+    const cycle = (i: number, n: number) => (n === 0 ? 0 : ((i % n) + n) % n)
+    const custom: PlotSpec = {
+      title: 'Custom',
+      kind: kinds[cycle(v.ck, kinds.length)] ?? 'scatter',
+      x: numeric[cycle(v.cx, numeric.length)],
+      y: numeric[cycle(v.cy, numeric.length)],
+      group: v.cg < 0 ? undefined : text[cycle(v.cg, text.length)],
+    }
+    const plots: PlotSpec[] = [...(lane.plots ?? []), custom]
+    const pi = Math.min(v.plot, plots.length - 1)
+    const spec = plots[pi] ?? custom
+    const plotH = Math.max(8, (e.viewport?.rows ?? 30) - 16)
+    const drawn = v.mode === 'plot' ? draw(spec, seriesOf(spec, lane.rows), cols - 2, plotH) : undefined
+    const isCustom = spec === custom
     const copy = (text: string, surface: typeof e.surface) => async () => {
       const r = await $.ui.copy({ text, surface })
       await update($, view, x => ({ ...(x ?? EMPTY), note: r.isCopied ? `copied: ${text}` : `copy failed (${r.reason}): ${text}` }))
@@ -101,14 +122,54 @@ export const register: Register = (on, options) => {
       <Box flexDirection="column">
         <Box flexDirection="row" flexWrap="wrap" gap={1}>
           {panel.lanes.map((l, i) => (
-            <Button key={`lane-${l.key}`} label={i === v.lane ? `[${l.title}]` : l.title} onPress={set(x => ({ ...x, lane: i, row: 0, col: 0 }))} />
+            <Button key={`lane-${l.key}`} label={i === v.lane ? `[${l.title}]` : l.title} onPress={set(x => ({ ...x, lane: i, row: 0, col: 0, plot: 0 }))} />
           ))}
+        </Box>
+        <Box flexDirection="row" gap={1}>
+          <Button key="mode-table" label={v.mode === 'table' ? '[Table]' : 'Table'} onPress={set(x => ({ ...x, mode: 'table' }))} />
+          <Button key="mode-plot" label={v.mode === 'plot' ? `[Plots ${plots.length}]` : `Plots ${plots.length}`} onPress={set(x => ({ ...x, mode: 'plot' }))} />
         </Box>
         <Text dimColor>{lane.note}</Text>
         <Button key="source" onPress={copy(lane.source, e.surface)}>
           <Text dimColor>source: </Text>
           <Text color="cyan">{lane.source}</Text>
         </Button>
+        {v.mode === 'plot' && drawn !== undefined ? (
+          <Box flexDirection="column">
+            <Box flexDirection="row" flexWrap="wrap" gap={1}>
+              {plots.map((p, i) => (
+                <Button key={`plot-${lane.key}-${i}`} label={i === pi ? `[${p.title}]` : p.title} onPress={set(x => ({ ...x, plot: i }))} />
+              ))}
+            </Box>
+            {isCustom && (
+              <Box flexDirection="row" flexWrap="wrap" gap={1}>
+                <Button key="ck" label={`kind: ${custom.kind}`} onPress={set(x => ({ ...x, ck: x.ck + 1 }))} />
+                <Button key="cx" label={`${custom.kind === 'hist' ? 'values' : 'x'}: ${custom.x ?? '—'}`} onPress={set(x => ({ ...x, cx: x.cx + 1 }))} />
+                {custom.kind !== 'hist' && <Button key="cy" label={`y: ${custom.y ?? '—'}`} onPress={set(x => ({ ...x, cy: x.cy + 1 }))} />}
+                <Button key="cg" label={`group: ${custom.group ?? 'none'}`} onPress={set(x => ({ ...x, cg: x.cg + 1 >= text.length ? -1 : x.cg + 1 }))} />
+              </Box>
+            )}
+            <Text bold>{spec.title}</Text>
+            {drawn.rows.map(segs => (
+              <Text wrap="truncate-end">
+                {segs.map(g => (g.color !== undefined ? <Text color={g.color}>{g.text}</Text> : <Text dimColor={g.dim}>{g.text}</Text>))}
+              </Text>
+            ))}
+            <Text dimColor wrap="truncate-end">{drawn.note}</Text>
+            <Text wrap="wrap">
+              {drawn.legend.map(l => (
+                <Text>
+                  <Text color={l.color}>■ </Text>
+                  {l.name} <Text dimColor>({l.n})</Text>{'  '}
+                </Text>
+              ))}
+            </Text>
+            <Box flexDirection="row" gap={1}>
+              <Button key="refresh-p" label="⟳ refresh" onPress={refresh} />
+            </Box>
+          </Box>
+        ) : (
+        <Box flexDirection="column">
         <Text dimColor>
           {lane.rows.length} rows · cols {col + 1}–{col + shown.length} of {data.length} · rows {row + 1}–{row + body.length} · built {panel.built} · click a row to copy its path
         </Text>
@@ -129,6 +190,8 @@ export const register: Register = (on, options) => {
           <Button key="refresh" label="⟳ refresh" onPress={refresh} />
         </Box>
         <Text dimColor wrap="truncate-end">{shown.map(c => `${short(c)}=${c}`).join('  ')}</Text>
+        </Box>
+        )}
         {v.note !== '' && <Text color="yellow">{v.note}</Text>}
       </Box>
     )

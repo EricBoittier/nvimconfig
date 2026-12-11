@@ -1,7 +1,7 @@
 {
   "name": "raw-data",
-  "version": "0.2.0",
-  "description": "A Claude Code pane that shows result tables from a JSON file; click a row to copy its path",
+  "version": "0.3.0",
+  "description": "A Claude Code pane for result tables and text plots (scatter/parity, line, time series, histogram) from a JSON file; click a row to copy its path",
   "types": "./types/index.d.ts",
   "userConfig": {
     "dataDir": {
