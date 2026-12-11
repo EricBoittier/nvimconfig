@@ -1,0 +1,16 @@
+{
+  "built": "2026-01-01 12:00",
+  "lanes": [
+    {
+      "key": "demo",
+      "title": "Demo sweep",
+      "note": "One row per run. Units in the column names.",
+      "source": "/path/to/results",
+      "columns": ["run", "status", "E_meV_atom", "F_meV_A", "path"],
+      "rows": [
+        { "run": "a/s0", "status": "done", "E_meV_atom": 0.21, "F_meV_A": 4.9, "path": "/path/to/results/a/s0" },
+        { "run": "a/s1", "status": "running", "E_meV_atom": null, "F_meV_A": null, "path": "/path/to/results/a/s1" }
+      ]
+    }
+  ]
+}

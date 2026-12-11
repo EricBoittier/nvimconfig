@@ -1,0 +1,14 @@
+{
+  "name": "raw-data",
+  "version": "0.2.0",
+  "description": "A Claude Code pane that shows result tables from a JSON file; click a row to copy its path",
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "dataDir": {
+      "type": "string",
+      "title": "Data folder",
+      "description": "Folder holding panel.json (and, optionally, refresh.sh, run by the refresh button). ~ means your home folder.",
+      "default": "~/.local/share/raw-data"
+    }
+  }
+}

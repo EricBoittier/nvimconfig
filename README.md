@@ -524,6 +524,28 @@ Things learned running long jobs and Claude Code sessions over ssh from kitty.
     stale context. `CLAUDE_TMUX_AUTOCOMPACT` compacts earlier to keep context lean.
   - Install: `ln -s ~/.config/nvim/tmux/claude-tmux ~/bin/claude-tmux`.
 
+## Claude Code: raw-data pane
+
+`claude/mods/raw-data/` is a Claude Code mod: a pane beside the chat that shows result
+tables from a JSON file. Tabs switch tables, arrow buttons page rows and columns, a click
+on a row copies its `path` to the clipboard, and the refresh button runs an optional
+`refresh.sh` that rebuilds the file. `/raw-data` reopens the pane.
+
+At the prompt of a Claude Code terminal session:
+
+```
+/plugin install raw-data --marketplace EricBoittier/nvimconfig
+```
+
+From a shell: `claude plugin install raw-data --marketplace EricBoittier/nvimconfig`.
+Answer `y` to add the marketplace, then pick a scope.
+
+The pane reads `panel.json` from the **Data folder** option (`/config`, default
+`~/.local/share/raw-data`). The format is in `claude/mods/raw-data/example/panel.json`:
+`lanes`, each with `title`, `note`, `source`, `columns` and `rows`. A row's `path`
+(and `checkpoint`) is copied on click and not drawn as a column. If `refresh.sh` sits in the
+same folder, the refresh button runs it and then rereads the file.
+
 ## Notes
 
 - `lazy-lock.json` **is** committed on purpose — it's what keeps machines in sync.

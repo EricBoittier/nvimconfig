@@ -1,0 +1,5 @@
+{
+  "name": "nvimconfig",
+  "owner": { "name": "EricBoittier" },
+  "plugins": [{ "name": "raw-data", "source": "./claude/mods/raw-data" }]
+}
